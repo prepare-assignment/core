@@ -2,10 +2,16 @@ name: Release
 
 # Two ways in, one way out to PyPI:
 #   - push to main: semantic-release decides whether there is a new version,
-#     tags it and creates the GitHub release.
+#     tags it and creates the GitHub release. The daily schedule and a manual
+#     run (workflow_dispatch) on main do the same.
 #   - a v* tag pushed by a human: a manual release as an escape hatch.
 # The tags semantic-release pushes with GITHUB_TOKEN do not trigger workflows,
 # so a version is never published twice.
+#
+# The schedule exists for Dependabot: its PRs are merged with GITHUB_TOKEN
+# (dependabot-auto-merge.yml), which does not trigger the push above, so a
+# fix(deps) commit is released by the next daily run. Without an unreleased
+# fix or feat on main, semantic-release does nothing.
 #
 # Publishing uses PyPI Trusted Publishing (no token) and uploads PEP 740
 # attestations. Both require the publish job to live in this top-level
@@ -16,6 +22,9 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
 
 # Never cancel a release mid-flight: a half-run that has tagged but not yet
 # published would need cleaning up by hand.
